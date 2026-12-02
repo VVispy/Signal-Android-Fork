@@ -57,6 +57,28 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6
 
+      - name: Configure Firebase Messaging
+        env:
+          FIREBASE_APP_ID: ${{ secrets.WISPY_FIREBASE_APP_ID }}
+          FIREBASE_API_KEY: ${{ secrets.WISPY_FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.WISPY_FIREBASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_APP_ID" ] || [ -z "$FIREBASE_API_KEY" ] || [ -z "$FIREBASE_PROJECT_ID" ]; then
+            echo "Missing one or more WISPY_FIREBASE_* secrets!" >&2
+            exit 1
+          fi
+          mkdir -p app/src/github/res/values
+          cat > app/src/github/res/values/firebase_messaging.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="google_app_id" translatable="false">${FIREBASE_APP_ID}</string>
+              <string name="google_api_key" translatable="false">${FIREBASE_API_KEY}</string>
+              <string name="google_crash_reporting_api_key" translatable="false">${FIREBASE_API_KEY}</string>
+              <string name="project_id" translatable="false">${FIREBASE_PROJECT_ID}</string>
+          </resources>
+          EOF
+
       - name: Build arm64-v8a release APK
         run: |
           ./gradlew assembleGithubProdRelease \
